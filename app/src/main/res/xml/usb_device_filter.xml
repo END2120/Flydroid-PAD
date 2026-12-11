@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Flydigi (0x37D7)。Vader 5 Pro は有線・2.4GHzレシーバーとも 0x2401 -->
+    <usb-device vendor-id="14295" />
+</resources>
