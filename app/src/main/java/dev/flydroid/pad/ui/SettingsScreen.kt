@@ -135,7 +135,7 @@ private fun NicknameCard() {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Hint("Space Station で表示される名前です。", )
             TextButton(
-                onClick = { Pad.setNickname(name.trim()) },
+                onClick = { Pad.changeNickname(name.trim()) },
                 enabled = name.isNotBlank() && name != Pad.nickname && Pad.busy == null,
             ) { Text("変更") }
         }

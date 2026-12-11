@@ -507,7 +507,7 @@ object Pad {
         post { if (t != null) transport = t }
     }
 
-    fun setNickname(name: String) = op("名前の変更") { a ->
+    fun changeNickname(name: String) = op("名前の変更") { a ->
         if (!a.setNickname(name)) throw IllegalStateException("応答がありませんでした")
         val n = a.nickname()
         post { nickname = n }

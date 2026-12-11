@@ -56,10 +56,14 @@ fun ProfileScreen() {
         }
         return
     }
-    // まだ読み込んでいなければ、使用中のプロファイルを読む
-    LaunchedEffect(Pad.status?.active, Pad.profile == null) {
+    // まだ読み込んでいなければ、使用中のプロファイルを1回だけ自動で読む
+    var autoLoaded by remember { mutableStateOf(false) }
+    LaunchedEffect(Pad.status?.active, Pad.profile == null, Pad.busy == null) {
         val st = Pad.status
-        if (Pad.profile == null && st != null && Pad.busy == null) Pad.loadSlot(st.active)
+        if (!autoLoaded && Pad.profile == null && st != null && Pad.busy == null) {
+            autoLoaded = true
+            Pad.loadSlot(st.active)
+        }
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -70,7 +74,12 @@ fun ProfileScreen() {
             SlotChooser()
             val p = Pad.profile
             if (p == null) {
-                Hint("プロファイルを読み込んでいます。時間がかかる場合は、コントローラーのボタンを押してから上のボタンで選び直してください。")
+                if (Pad.busy != null) {
+                    Hint("プロファイルを読み込んでいます…")
+                } else {
+                    Hint("プロファイルを読み込めていません。コントローラーのボタンを押して起こしてから、上の 1〜4 を選んでください。")
+                    OutlinedButton(onClick = { Pad.loadSlot(Pad.status?.active ?: 0) }) { Text("使用中のプロファイルを読み込む") }
+                }
             } else {
                 NameCard(p)
                 ButtonsCard(p)
