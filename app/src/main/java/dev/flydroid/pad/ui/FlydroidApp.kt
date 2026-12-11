@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -42,7 +42,7 @@ private val TABS = listOf(
     Tab("ホーム", Icons.Filled.Home),
     Tab("プロファイル", Icons.Filled.Edit),
     Tab("本体設定", Icons.Filled.Settings),
-    Tab("ログ", Icons.Filled.List),
+    Tab("ログ", Icons.AutoMirrored.Filled.List),
 )
 
 @Composable

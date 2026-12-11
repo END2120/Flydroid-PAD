@@ -26,14 +26,14 @@ jobs:
         run: |
           chmod +x gradlew
           set -o pipefail
-          ./gradlew --no-daemon assembleDebug 2>&1 | tee build.log
+          ./gradlew --no-daemon assembleDebug testDebugUnitTest 2>&1 | tee build.log
           cp app/build/outputs/apk/debug/app-debug.apk Flydroid-PAD.apk
 
       # 失敗したときは、エラーの行をアノテーションとして残す(ログを開かなくても原因が分かるように)
       - name: Report build errors
         if: failure()
         run: |
-          grep -E -A3 "^e: |: error:|What went wrong|ERROR:|Could not resolve|AAPT" build.log | head -150 > errors.txt || true
+          grep -E -A3 "^e: |: error:|What went wrong|ERROR:|Could not resolve|AAPT|FAILED|Exception|expected" build.log | head -150 > errors.txt || true
           split -l 30 errors.txt part_ || true
           for f in part_*; do
             [ -s "$f" ] || continue
