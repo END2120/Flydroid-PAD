@@ -19,6 +19,7 @@ class App : Application() {
         super.onCreate()
         Prefs.init(this)
         Pad.init(this)
+        LightsShare.start(this)
         PadService.createChannel(this)
         ShizukuBridge.init(this)
         ShizukuBridge.onChanged = {

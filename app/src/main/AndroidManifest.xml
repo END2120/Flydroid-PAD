@@ -49,6 +49,12 @@
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
 
+        <!-- 今のライト設定を読み取り専用で公開する(PadViewer が Vader の LED ラインの表示に使う) -->
+        <provider
+            android:name=".LightsProvider"
+            android:authorities="dev.flydroid.pad.lights"
+            android:exported="true" />
+
         <!-- Shizuku から接続(バインダー)を受け取る窓口 -->
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
