@@ -254,75 +254,7 @@ private fun MappingDialog(key: Int, current: MappingConfig.KeyMapping, onClose: 
     )
 }
 
-// ---- スティック -------------------------------------------------------------------
-
-@Composable
-private fun SticksCard(p: MappingConfig) {
-    var side by remember { mutableIntStateOf(0) }
-    SectionCard("スティック", subtitle = "デッドゾーンと反応のカーブ", collapsible = true) {
-        ChoiceChips(listOf(0 to "左スティック", 1 to "右スティック"), side, { side = it })
-        val s = p.stick(side)
-        if (!s.isStick) {
-            Hint("このスティックは Space Station で別の操作(キーボードなど)に割り当てられています。", MaterialTheme.colorScheme.error)
-            OutlinedButton(onClick = { Pad.editProfile { it.setStick(side, center = 0) } }) { Text("スティックに戻す") }
-            return@SectionCard
-        }
-        if (!p.hasExtraBlock) {
-            Hint("このプロファイル形式ではスティックの設定を変更できません。")
-            return@SectionCard
-        }
-        Text("反応のカーブ", style = MaterialTheme.typography.labelLarge)
-        ChoiceChips(
-            listOf(
-                MappingConfig.CURVE_DEFAULT to "標準",
-                MappingConfig.CURVE_QUICK to "すばやく",
-                MappingConfig.CURVE_SLOW to "ゆっくり",
-                MappingConfig.CURVE_CUSTOM to "カスタム",
-            ),
-            s.type,
-            { t -> if (t != MappingConfig.CURVE_CUSTOM) Pad.editProfile { it.setStick(side, curveType = t) } },
-        )
-        LabeledSlider(
-            "中心のデッドゾーン", s.center, 0..100,
-            { v -> Pad.editProfile { it.setStick(side, center = v) } }, { "$it%" },
-            description = "この範囲の小さな傾きは無視されます",
-        )
-        LabeledSlider(
-            "外側のデッドゾーン", s.edge.coerceAtMost(100), 0..100,
-            { v -> Pad.editProfile { it.setStick(side, edge = v) } }, { "$it%" },
-            description = "ここまで傾けると最大として扱います",
-        )
-        SwitchRow(
-            "斜めを円形にそろえる",
-            s.circular,
-            { v -> Pad.editProfile { it.setStick(side, circular = v) } },
-            description = "オフ(四角)だと斜めで値が大きくなります",
-        )
-        CurvePreview(s.bank)
-    }
-}
-
-@Composable
-private fun CurvePreview(bank: List<Int>) {
-    if (bank.size != MappingConfig.BANK_POINTS) return
-    val line = MaterialTheme.colorScheme.primary
-    val grid = MaterialTheme.colorScheme.outline
-    Canvas(Modifier.fillMaxWidth().height(120.dp)) {
-        val w = size.width
-        val h = size.height
-        drawLine(grid, Offset(0f, h), Offset(w, h))
-        drawLine(grid, Offset(0f, 0f), Offset(0f, h))
-        drawLine(grid.copy(alpha = 0.3f), Offset(0f, h), Offset(w, 0f))
-        val path = Path()
-        bank.forEachIndexed { i, v ->
-            val x = w * i / (bank.size - 1)
-            val y = h - h * ((v - 50).coerceIn(0, 100) / 100f)
-            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-        }
-        drawPath(path, line, style = Stroke(width = 5f))
-    }
-    Hint("横: 傾けた量 / 縦: 出力(コントローラーが実際に使う 9 点のカーブ)")
-}
+// スティックは StickCurveEditor.kt
 
 // ---- トリガー ---------------------------------------------------------------------
 

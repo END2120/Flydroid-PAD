@@ -144,11 +144,19 @@ class MappingConfig(source: ByteArray) {
      * スティックを編集して、9 点カーブを作り直す。
      * コントローラーが実際に使うのは 9 点カーブだけなので、ここを通さない編集は効かない。
      */
-    fun setStick(side: Int, curveType: Int? = null, center: Int? = null, edge: Int? = null, circular: Boolean? = null) {
+    fun setStick(
+        side: Int,
+        curveType: Int? = null,
+        center: Int? = null,
+        edge: Int? = null,
+        circular: Boolean? = null,
+        point1: Pair<Int, Int>? = null,
+        point2: Pair<Int, Int>? = null,
+    ) {
         var c = center
         var e = edge
-        var p1: Pair<Int, Int>? = null
-        var p2: Pair<Int, Int>? = null
+        var p1: Pair<Int, Int>? = point1
+        var p2: Pair<Int, Int>? = point2
         if (curveType != null) {
             require(curveType in CURVE_DEFAULT..CURVE_CUSTOM)
             if (curveType != CURVE_CUSTOM) {
@@ -185,9 +193,11 @@ class MappingConfig(source: ByteArray) {
             if (e != null) set(extra + 11, e)
         }
         // プリセットを選ばずに点を動かしたら「カスタム」になる(Space Station と同じ)
-        if (curveType == null && (c != null || e != null)) setType(CURVE_CUSTOM)
+        val curveEdited = c != null || e != null || p1 != null || p2 != null
+        if (curveType == null && curveEdited) setType(CURVE_CUSTOM)
 
-        if (hasExtraBlock) {
+        // 円形補正だけを変えたときは、9 点カーブ(自由編集したもの)をそのまま残す
+        if (hasExtraBlock && (curveType != null || curveEdited)) {
             val now = stick(side)
             val bank = stickBank(
                 center = if (now.isStick) now.center else 0,
@@ -196,6 +206,42 @@ class MappingConfig(source: ByteArray) {
                 point2 = now.point2,
             )
             for (i in 0 until BANK_POINTS) set(extra + 1 + i, bank[i].coerceIn(0, 150))
+        }
+    }
+
+    /**
+     * 9 点カーブを直接書く(自由編集)。コントローラーが実際に使うのはこの 9 点だけ。
+     * 値は 0..150 で、50 = 出力なし、150 = 最大。50 未満は「マイナス」で、その区間は出力が出ない。
+     * 元データ(109 の折れ線)は変えないので、Space Station では違う形に表示されることがある。
+     */
+    fun setStickBank(side: Int, bank: List<Int>) {
+        require(bank.size == BANK_POINTS) { "9 点ちょうどが必要です" }
+        if (!hasExtraBlock) return
+        val base = OFF_JOYSTICK_CURVE + side * CURVE_ENTRY
+        val extra = OFF_JOYSTICK_EXTRA + side * EXTRA_ENTRY
+        set(base, CURVE_CUSTOM)
+        set(extra, CURVE_CUSTOM)
+        for (i in 0 until BANK_POINTS) set(extra + 1 + i, bank[i].coerceIn(BANK_MIN, BANK_MAX))
+    }
+
+    /** 9 点カーブが折れ線(かんたん編集)から作られたものと違うか。Space Station の四捨五入との差 ±1 は同じとみなす */
+    fun isFreeCurve(side: Int): Boolean {
+        val s = stick(side)
+        if (!hasExtraBlock || !s.isStick) return false
+        val compiled = stickBank(s.center, if (s.edge <= BIPOLAR_MAX) s.edge else 0, s.point1, s.point2)
+        return compiled.indices.any { kotlin.math.abs(compiled[it] - s.bank[it]) > 1 }
+    }
+
+    /** 片方のスティックの設定(カーブ・デッドゾーン・円形補正)をもう片方へ写す */
+    fun copyStick(from: Int, to: Int) {
+        if (from == to) return
+        val fb = OFF_JOYSTICK_CURVE + from * CURVE_ENTRY
+        val tb = OFF_JOYSTICK_CURVE + to * CURVE_ENTRY
+        for (i in 0 until CURVE_ENTRY) set(tb + i, u(fb + i))
+        if (hasExtraBlock) {
+            val fe = OFF_JOYSTICK_EXTRA + from * EXTRA_ENTRY
+            val te = OFF_JOYSTICK_EXTRA + to * EXTRA_ENTRY
+            for (i in 0 until EXTRA_ENTRY) set(te + i, u(fe + i))
         }
     }
 
@@ -339,6 +385,9 @@ class MappingConfig(source: ByteArray) {
         const val CURVE_ENTRY = 7
         const val EXTRA_ENTRY = 12
         const val BANK_POINTS = 9
+        const val BANK_MIN = 0
+        const val BANK_ZERO = 50
+        const val BANK_MAX = 150
         const val BIPOLAR_MAX = 100
 
         const val ENABLED = 0
@@ -402,6 +451,12 @@ class MappingConfig(source: ByteArray) {
                 }
             }
             return nodes.last().second
+        }
+
+        /** 形の関数 f(入力 0..1) = 出力 0..1 から 9 点カーブを作る(自由編集のひな形) */
+        fun bankFromShape(f: (Double) -> Double): List<Int> = (0 until BANK_POINTS).map { i ->
+            val x = i.toDouble() / (BANK_POINTS - 1)
+            (f(x) * 100.0 + 1e-9).coerceIn(-50.0, 100.0).toInt() + BANK_ZERO
         }
 
         /** 9 点に標本化して 50 を足す(50 = 出力なし、150 = 最大)。四捨五入ではなく切り捨て */

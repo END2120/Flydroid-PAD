@@ -117,6 +117,63 @@ class ProtocolTest {
     }
 
     @Test
+    fun freeCurveBankEditing() {
+        val c = MappingConfig(factoryLikeBlob())
+        val factory = listOf(50, 62, 75, 87, 100, 112, 125, 137, 150)
+        assertEquals(factory, MappingConfig.bankFromShape { it })
+        assertFalse(c.isFreeCurve(0))
+        // Space Station の四捨五入 (50 63 75 88 ...) は同じ形とみなす
+        val ssRounded = listOf(50, 63, 75, 88, 100, 113, 125, 138, 150)
+        c.setStickBank(0, ssRounded)
+        assertFalse(c.isFreeCurve(0))
+
+        val s = MappingConfig.bankFromShape { x -> x * x * (3 - 2 * x) }
+        c.setStickBank(0, s)
+        assertTrue(c.isFreeCurve(0))
+        assertEquals(s, c.stick(0).bank)
+        assertEquals(MappingConfig.CURVE_CUSTOM, c.stick(0).type)
+        assertEquals(MappingConfig.CURVE_CUSTOM, c.blob.u(MappingConfig.OFF_JOYSTICK_EXTRA))
+        // 元データの折れ点は変えない
+        assertEquals(63 to 63, c.stick(0).point1)
+        // 範囲外は 0..150 に収める
+        c.setStickBank(1, listOf(-20, 0, 50, 80, 100, 120, 140, 160, 300))
+        assertEquals(listOf(0, 0, 50, 80, 100, 120, 140, 150, 150), c.stick(1).bank)
+    }
+
+    @Test
+    fun circularToggleKeepsFreeCurve() {
+        val c = MappingConfig(factoryLikeBlob())
+        val s = MappingConfig.bankFromShape { x -> x * x }
+        c.setStickBank(0, s)
+        c.setStick(0, circular = true)
+        assertTrue(c.stick(0).circular)
+        assertEquals(s, c.stick(0).bank)
+    }
+
+    @Test
+    fun dragPointsRecompileBank() {
+        val c = MappingConfig(factoryLikeBlob())
+        c.setStick(0, point1 = 64 to 96)
+        val st = c.stick(0)
+        assertEquals(64 to 96, st.point1)
+        assertEquals(MappingConfig.CURVE_CUSTOM, st.type)
+        // 「すばやく」プリセットと同じ点なので、同じ 9 点になる
+        val quick = MappingConfig.stickBank(0, 0, 64 to 96, 127 to 127)
+        assertEquals(quick, st.bank)
+        assertFalse(c.isFreeCurve(0))
+    }
+
+    @Test
+    fun copyStickCopiesBothBlocks() {
+        val c = MappingConfig(factoryLikeBlob())
+        c.setStick(0, center = 20, circular = true)
+        c.copyStick(0, 1)
+        assertEquals(c.stick(0), c.stick(1))
+        assertEquals(20, c.stick(1).center)
+        assertTrue(c.stick(1).circular)
+    }
+
+    @Test
     fun triggerTravelMirrorsPoints() {
         val c = MappingConfig(factoryLikeBlob())
         c.setTriggerTravel(1, 200, 20)
